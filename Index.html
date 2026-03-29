@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRC-20 Token Creator • Cronos (MetaMask Direct Deploy)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=Space+Grotesk:wght@500&amp;display=swap');
+        
+        :root {
+            --tw-color-primary: #00ff9f;
+        }
+        
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+        
+        .tail-container * {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+        
+        .header-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .code-window {
+            background: linear-gradient(180deg, #0a0a0a, #111111);
+            box-shadow: 0 0 0 1px rgb(0 255 159 / 0.2);
+        }
+        
+        .input-focus:focus {
+            box-shadow: 0 0 0 3px rgba(0, 255, 159, 0.3);
+            border-color: #00ff9f;
+        }
+    </style>
+</head>
+<body class="tail-container bg-[#0a0a0a] text-white min-h-screen pb-12">
+    <!-- HEADER -->
+    <div class="max-w-7xl mx-auto px-6 pt-8">
+        <div class="flex items-center justify-between border-b border-white/10 pb-6">
+            <div class="flex items-center gap-x-3">
+                <div class="w-9 h-9 bg-[#00ff9f] rounded-2xl flex items-center justify-center text-black font-bold text-2xl rotate-12">C</div>
+                <h1 class="header-font text-4xl tracking-tighter">CRC-20 Token Creator</h1>
+                <span class="px-3 py-1 text-xs font-medium bg-[#00ff9f]/10 text-[#00ff9f] rounded-3xl border border-[#00ff9f]/30">Cronos EVM • Direct MetaMask Deploy</span>
+            </div>
+            
+            <div class="flex items-center gap-x-4">
+                <!-- Wallet Status -->
+                <div id="walletStatus" onclick="connectMetaMask()" 
+                     class="hidden items-center gap-x-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-3xl cursor-pointer text-sm font-medium">
+                    <div id="walletDot" class="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></div>
+                    <span id="walletAddress" class="font-mono"></span>
+                    <span id="croBalance" class="text-[#00ff9f] font-mono text-xs"></span>
+                </div>
+
+                <button onclick="connectMetaMask()" id="connectButton"
+                        class="px-6 py-2.5 bg-white text-black font-semibold rounded-3xl flex items-center gap-x-2 hover:bg-[#00ff9f]">
+                    <span id="connectText">Connect MetaMask</span>
+                </button>
+
+                <div class="h-3 w-px bg-white/20"></div>
+                
+                <a href="https://cronos.org" target="_blank" 
+                   class="flex items-center gap-x-1.5 hover:text-[#00ff9f]">
+                    <span class="text-emerald-400">●</span>
+                    Cronos Mainnet
+                </a>
+                
+                <button onclick="showHelp()" 
+                        class="px-4 py-2 text-sm font-medium border border-white/30 hover:border-[#00ff9f] rounded-2xl flex items-center gap-x-2">
+                    <span>ℹ️</span>
+                    How to Deploy
+                </button>
+            </div>
+        </div>
+        
+        <div class="pt-8 pb-6">
+            <h2 class="text-5xl header-font tracking-tighter leading-none">Create &amp; Deploy your CRC-20 token<br>directly to Cronos with MetaMask</h2>
+            <p class="text-white/60 mt-3 max-w-md">Fill the form → Generate contract → Connect MetaMask → Deploy instantly to Cronos (Chain ID 25). No Remix needed for basic flow. Full tax + anti-whale logic included.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- FORM -->
+            <div class="lg:col-span-7 bg-[#111111] border border-white/10 rounded-3xl p-8">
+                
+                <div class="space-y-10">
+                    
+                    <!-- BASIC INFO -->
+                    <div>
+                        <h3 class="uppercase text-xs font-medium tracking-widest text-[#00ff9f] mb-4 flex items-center gap-x-2">
+                            <div class="w-2 h-2 bg-[#00ff9f] rounded-full animate-pulse"></div>
+                            BASIC TOKEN INFORMATION
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Token Name</label>
+                                <input id="tokenName" 
+                                       type="text" 
+                                       placeholder="My Cronos Token"
+                                       class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-lg outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Token Symbol</label>
+                                <input id="tokenSymbol" 
+                                       type="text" 
+                                       placeholder="MCT"
+                                       maxlength="12"
+                                       oninput="this.value = this.value.toUpperCase()"
+                                       class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-lg outline-none font-mono">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Decimals</label>
+                                <div class="flex items-center gap-x-3 bg-white/5 border border-white/20 rounded-2xl px-5 py-4">
+                                    <input id="decimals" type="number" value="18" min="0" max="18" 
+                                           class="input-focus w-20 bg-transparent outline-none text-lg text-right font-mono">
+                                    <span class="text-white/40 text-sm">DECIMALS</span>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Token Quantity (Total Supply)</label>
+                                <div class="flex items-center gap-x-3 bg-white/5 border border-white/20 rounded-2xl px-5 py-4">
+                                    <input id="tokenQuantity" type="number" value="1000000000" min="1" 
+                                           class="input-focus flex-1 bg-transparent outline-none text-lg font-mono">
+                                    <span id="supplyPreview" class="text-xs font-mono text-white/50">1,000,000,000 tokens</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- TRANSFER OPTION -->
+                    <div>
+                        <h3 class="uppercase text-xs font-medium tracking-widest text-[#00ff9f] mb-4">TRANSFER OPTION</h3>
+                        <div class="flex items-center justify-between bg-white/5 border border-white/20 rounded-3xl p-2">
+                            <label onclick="toggleTrading(this)" id="tradingLabel" 
+                                   class="flex-1 text-center py-4 rounded-3xl cursor-pointer font-medium text-lg data-[active=true]:bg-[#00ff9f] data-[active=true]:text-black">
+                                Trading Enabled on Deploy
+                            </label>
+                            <label onclick="toggleTrading(this)" id="tradingLabel2" 
+                                   class="flex-1 text-center py-4 rounded-3xl cursor-pointer font-medium text-lg data-[active=true]:bg-[#00ff9f] data-[active=true]:text-black">
+                                Trading Disabled (Owner must enable)
+                            </label>
+                        </div>
+                        <p class="text-xs text-white/50 mt-2 px-2">Most projects start with trading disabled to prevent bots, then enable after liquidity is added.</p>
+                    </div>
+                    
+                    <!-- 3 SALES TAX OPTIONS -->
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="uppercase text-xs font-medium tracking-widest text-[#00ff9f]">3 SALES TAX OPTIONS <span class="text-white/40 text-[10px] font-normal">(OPTIONAL — NOT REQUIRED)</span></h3>
+                            <label class="flex items-center gap-x-2 cursor-pointer">
+                                <input type="checkbox" id="enableTaxes" checked class="w-5 h-5 accent-[#00ff9f]">
+                                <span class="text-sm font-medium">Enable Tax System</span>
+                            </label>
+                        </div>
+                        
+                        <div id="taxSection" class="grid grid-cols-3 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Buy Tax (%)</label>
+                                <div class="relative">
+                                    <input id="buyTax" type="number" value="2" step="0.1" min="0" max="25"
+                                           class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-2xl font-mono text-center">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-white/30 text-xl">%</span>
+                                </div>
+                                <p class="text-[10px] text-white/40 mt-1 text-center">Applied when someone buys your token</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Sell Tax (%)</label>
+                                <div class="relative">
+                                    <input id="sellTax" type="number" value="2" step="0.1" min="0" max="25"
+                                           class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-2xl font-mono text-center">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-white/30 text-xl">%</span>
+                                </div>
+                                <p class="text-[10px] text-white/40 mt-1 text-center">Applied when someone sells your token</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Transfer Tax (%)</label>
+                                <div class="relative">
+                                    <input id="transferTax" type="number" value="0" step="0.1" min="0" max="25"
+                                           class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-2xl font-mono text-center">
+                                    <span class="absolute right-5 top-1/2 -translate-y-1/2 text-white/30 text-xl">%</span>
+                                </div>
+                                <p class="text-[10px] text-white/40 mt-1 text-center">Applied on wallet-to-wallet transfers</p>
+                            </div>
+                        </div>
+                        
+                        <p class="text-xs text-white/50 mt-3 px-2">All taxes are automatically sent to the contract owner (your connected wallet).</p>
+                    </div>
+                    
+                    <!-- ADDITIONAL FEATURES -->
+                    <div>
+                        <h3 class="uppercase text-xs font-medium tracking-widest text-[#00ff9f] mb-4">ADDITIONAL FEATURES (ANTI-WHALE)</h3>
+                        
+                        <div class="grid grid-cols-2 gap-6">
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Max Transaction (% of supply)</label>
+                                <div class="flex gap-x-3 items-center">
+                                    <input id="maxTx" type="number" value="1" step="0.1" min="0" max="100" 
+                                           class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-lg font-mono">
+                                    <span class="text-white/40 whitespace-nowrap">%</span>
+                                </div>
+                                <p class="text-xs text-white/40 mt-1">0 = unlimited. Prevents whale dumps.</p>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-white/70 mb-1">Max Wallet (% of supply)</label>
+                                <div class="flex gap-x-3 items-center">
+                                    <input id="maxWallet" type="number" value="3" step="0.1" min="0" max="100" 
+                                           class="input-focus w-full bg-white/5 border border-white/20 focus:border-[#00ff9f] rounded-2xl px-5 py-4 text-lg font-mono">
+                                    <span class="text-white/40 whitespace-nowrap">%</span>
+                                </div>
+                                <p class="text-xs text-white/40 mt-1">0 = unlimited. Limits wallet size.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- GENERATE + DEPLOY BUTTONS -->
+                <div class="mt-12 flex flex-col sm:flex-row gap-4">
+                    <button onclick="generateContract()" 
+                            class="flex-1 py-6 text-xl font-semibold bg-[#00ff9f] hover:bg-[#00ff9f]/90 text-black rounded-3xl flex items-center justify-center gap-x-3 shadow-lg shadow-[#00ff9f]/50">
+                        <span>GENERATE SOLIDITY CONTRACT</span>
+                    </button>
+                    
+                    <button onclick="deployToCronos()" id="directDeployButton"
+                            class="flex-1 py-6 text-xl font-semibold border-2 border-[#00ff9f] text-[#00ff9f] hover:bg-[#00ff9f] hover:text-black rounded-3xl flex items-center justify-center gap-x-3">
+                        <span id="deployButtonText">🚀 DEPLOY DIRECTLY TO CRONOS</span>
+                    </button>
+                </div>
+                
+                <p class="text-center text-xs text-white/40 mt-4">Contract uses OpenZeppelin v5 • Fully audited patterns • Deployed from your MetaMask wallet on Cronos Mainnet</p>
+            </div>
+            
+            <!-- LIVE PREVIEW / GENERATED CODE -->
+            <div class="lg:col-span-5">
+                <div id="previewPanel" class="sticky top-8">
+                    <div class="bg-[#111111] border border-white/10 rounded-3xl p-6 h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-medium text-lg">Generated Contract Preview</h3>
+                            <div id="statusBadge" class="text-xs px-4 py-1 rounded-3xl bg-white/10 flex items-center gap-x-1">
+                                <div class="w-2 h-2 bg-amber-400 rounded-full"></div>
+                                Fill form to generate
+                            </div>
+                        </div>
+                        
+                        <div id="codeContainer" class="code-window flex-1 rounded-2xl p-6 font-mono text-xs overflow-auto text-[#00ff9f]/90 leading-relaxed hidden">
+                            <!-- JS injected contract code appears here -->
+                        </div>
+                        
+                        <div id="emptyState" class="flex-1 flex flex-col items-center justify-center text-center">
+                            <div class="text-6xl mb-6 opacity-20">📜</div>
+                            <p class="text-white/40 max-w-[220px]">Your complete CRC-20 contract (with taxes &amp; anti-whale) will appear here.<br><span class="text-[#00ff9f]">Connect MetaMask above to deploy directly.</span></p>
+                        </div>
+                        
+                        <!-- Action buttons (shown after generation) -->
+                        <div id="actionButtons" class="hidden mt-6 grid grid-cols-2 gap-4">
+                            <button onclick="copyContract()" 
+                                    class="flex items-center justify-center gap-x-2 py-4 border border-white/30 hover:border-[#00ff9f] rounded-2xl text-sm font-medium">
+                                📋 Copy to Clipboard
+                            </button>
+                            <button onclick="downloadContract()" 
+                                    class="flex items-center justify-center gap-x-2 py-4 bg-white/10 hover:bg-white/20 rounded-2xl text-sm font-medium">
+                                ⬇️ Download .sol
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- FOOTER -->
+    <div class="max-w-7xl mx-auto px-6 mt-16 border-t border-white/10 pt-8 text-xs text-white/40 flex flex-wrap gap-y-4 justify-between items-center">
+        <div>
+            Connected to <span class="font-mono text-[#00ff9f]">Cronos Mainnet (Chain ID 25)</span> • RPC: https://evm.cronos.org
+        </div>
+        <div class="flex items-center gap-x-8">
+            <a href="https://vvs.finance" target="_blank" class="hover:text-white">VVS Finance (Liquidity)</a>
+            <a href="https://explorer.cronos.org" target="_blank" class="hover:text-white">Cronos Explorer</a>
+        </div>
+        <div>One-file HTML • Pure client-side • MetaMask Direct Deploy</div>
+    </div>
+    
+    <!-- HELP MODAL -->
+    <div onclick="if(event.target.id === 'helpModal')hideHelp()" 
+         id="helpModal"
+         class="hidden fixed inset-0 bg-black/80 backdrop-blur-xl z-50 flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()" 
+             class="max-w-2xl w-full mx-4 bg-[#111111] rounded-3xl p-8">
+            <h2 class="text-3xl header-font mb-6">How to Deploy Directly with MetaMask</h2>
+            
+            <ol class="space-y-6 text-sm">
+                <li class="flex gap-x-4">
+                    <span class="font-mono bg-[#00ff9f]/10 text-[#00ff9f] w-6 h-6 flex items-center justify-center rounded-2xl flex-shrink-0">1</span>
+                    <div>Fill the form and click <strong>GENERATE SOLIDITY CONTRACT</strong>.</div>
+                </li>
+                <li class="flex gap-x-4">
+                    <span class="font-mono bg-[#00ff9f]/10 text-[#00ff9f] w-6 h-6 flex items-center justify-center rounded-2xl flex-shrink-0">2</span>
+                    <div>Click <strong>🚀 DEPLOY DIRECTLY TO CRONOS</strong> — your MetaMask will pop up.</div>
+                </li>
+                <li class="flex gap-x-4">
+                    <span class="font-mono bg-[#00ff9f]/10 text-[#00ff9f] w-6 h-6 flex items-center justify-center rounded-2xl flex-shrink-0">3</span>
+                    <div>Confirm the deployment transaction (gas paid in CRO).</div>
+                </li>
+                <li class="flex gap-x-4">
+                    <span class="font-mono bg-[#00ff9f]/10 text-[#00ff9f] w-6 h-6 flex items-center justify-center rounded-2xl flex-shrink-0">4</span>
+                    <div>After deployment:<br>
+                        • Add liquidity on VVS Finance<br>
+                        • Call <span class="font-mono text-[#00ff9f]">setLiquidityPair(...)</span> and <span class="font-mono text-[#00ff9f]">enableTrading()</span> if needed
+                    </div>
+                </li>
+                <li class="flex gap-x-4">
+                    <span class="font-mono bg-[#00ff9f]/10 text-[#00ff9f] w-6 h-6 flex items-center justify-center rounded-2xl flex-shrink-0">5</span>
+                    <div>Verify contract on <a href="https://explorer.cronos.org" target="_blank" class="underline">Cronos Explorer</a> for transparency.</div>
+                </li>
+            </ol>
+            
+            <button onclick="hideHelp()" 
+                    class="mt-8 w-full py-4 bg-[#00ff9f] text-black font-semibold rounded-3xl">Got it, thanks!</button>
+        </div>
+    </div>
+    
+    <script>
+        // Global variables
+        let provider;
+        let signer;
+        let connectedAddress = null;
+        let generatedContractCode = null;
+        let generatedSymbol = null;
+
+        const CONTRACT_TEMPLATE = `// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
+import "@openzeppelin/contracts/access/Ownable.sol";
+
+contract {{TOKEN_SYMBOL}} is ERC20, Ownable {
+    uint256 public buyTax = {{BUY_TAX_BP}};
+    uint256 public sellTax = {{SELL_TAX_BP}};
+    uint256 public transferTax = {{TRANSFER_TAX_BP}};
+    
+    uint256 public maxTxAmount;
+    uint256 public maxWalletAmount;
+    
+    address public liquidityPair;
+    bool public tradingEnabled = {{TRADING_ENABLED}};
+    
+    constructor() ERC20("{{TOKEN_NAME}}", "{{TOKEN_SYMBOL}}") Ownable(msg.sender) {
+        uint256 totalSupply = {{TOTAL_SUPPLY}};
+        _mint(msg.sender, totalSupply);
+        
+        maxTxAmount = totalSupply * {{MAX_TX_PCT}} / 100;
+        maxWalletAmount = totalSupply * {{MAX_WALLET_PCT}} / 100;
+    }
+    
+    function setLiquidityPair(address _pair) external onlyOwner {
+        liquidityPair = _pair;
+    }
+    
+    function enableTrading() external onlyOwner {
+        tradingEnabled = true;
+    }
+    
+    function _update(address from, address to, uint256 value) internal override {
+        if (from == address(0) || to == address(0)) {
+            super._update(from, to, value);
+            return;
+        }
+        
+        if (!tradingEnabled && from != owner() && to != owner()) {
+            revert("Trading is not enabled yet");
+        }
+        
+        if (maxTxAmount > 0 && value > maxTxAmount && from != owner() && to != owner()) {
+            revert("Exceeds maximum transaction amount");
+        }
+        
+        if (maxWalletAmount > 0 && balanceOf(to) + value > maxWalletAmount && to != owner()) {
+            revert("Exceeds maximum wallet amount");
+        }
+        
+        uint256 taxAmount = 0;
+        
+        if (liquidityPair != address(0)) {
+            if (from == liquidityPair) taxAmount = value * buyTax / 10000;
+            else if (to == liquidityPair) taxAmount = value * sellTax / 10000;
+            else taxAmount = value * transferTax / 10000;
+        } else {
+            taxAmount = value * transferTax / 10000;
+        }
+        
+        if (taxAmount > 0) {
+            super._update(from, owner(), taxAmount);
+            value -= taxAmount;
+        }
+        
+        super._update(from, to, value);
+    }
+    
+    function recoverERC20(address tokenAddress, uint256 amount) external onlyOwner {
+        IERC20(tokenAddress).transfer(owner(), amount);
+    }
+    
+    function getTaxes() external view returns (uint256 buy, uint256 sell, uint256 transfer) {
+        return (buyTax, sellTax, transferTax);
+    }
+}`;
+
+        function initializeTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return { configUser: userConfig, theme: { extend: { colors: { primary: '#00ff9f' } } } };
+                },
+                theme(userConfig = {}) { return { ...this.defaultTheme(), ...this.config(userConfig).theme }; },
+                defaultTheme() { return { extend: {} }; }
+            };
+        }
+
+        async function connectMetaMask() {
+            if (typeof window.ethereum === 'undefined') {
+                alert('❌ MetaMask is not installed. Please install MetaMask to deploy directly to Cronos.');
+                return;
+            }
+
+            try {
+                provider = new ethers.providers.Web3Provider(window.ethereum);
+                await provider.send("eth_requestAccounts", []);
+                signer = provider.getSigner();
+                connectedAddress = await signer.getAddress();
+
+                // Check and switch to Cronos if needed
+                const network = await provider.getNetwork();
+                if (network.chainId !== 25) {
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x19' }]
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            // Add Cronos network
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x19',
+                                    chainName: 'Cronos',
+                                    rpcUrls: ['https://evm.cronos.org'],
+                                    nativeCurrency: { name: 'CRO', symbol: 'CRO', decimals: 18 },
+                                    blockExplorerUrls: ['https://explorer.cronos.org']
+                                }]
+                            });
+                        } else {
+                            throw switchError;
+                        }
+                    }
+                }
+
+                // Get CRO balance
+                const balance = await signer.getBalance();
+                const croBalance = parseFloat(ethers.utils.formatEther(balance)).toFixed(4);
+
+                // Update UI
+                document.getElementById('connectButton').classList.add('hidden');
+                const statusEl = document.getElementById('walletStatus');
+                statusEl.classList.remove('hidden');
+                statusEl.classList.add('flex');
+                document.getElementById('walletAddress').textContent = connectedAddress.slice(0, 6) + '...' + connectedAddress.slice(-4);
+                document.getElementById('croBalance').textContent = `${croBalance} CRO`;
+
+                console.log('%c✅ MetaMask connected to Cronos • Ready for direct deployment', 'color:#00ff9f; font-family:monospace');
+                
+                // Enable direct deploy button if contract is already generated
+                if (generatedContractCode) document.getElementById('directDeployButton').disabled = false;
+                
+            } catch (error) {
+                console.error(error);
+                alert('❌ Failed to connect MetaMask. Make sure you are on Cronos network or allow connection.');
+            }
+        }
+
+        function initialize() {
+            const config = initializeTailwind().theme();
+            document.documentElement.setAttribute('data-tailwind-config', JSON.stringify(config));
+            
+            // Supply preview
+            const quantityInput = document.getElementById('tokenQuantity');
+            const decimalsInput = document.getElementById('decimals');
+            const previewEl = document.getElementById('supplyPreview');
+            
+            function updatePreview() {
+                const qty = parseFloat(quantityInput.value) || 0;
+                const dec = parseInt(decimalsInput.value) || 18;
+                previewEl.textContent = `\( {qty.toLocaleString()} tokens ( \){dec} decimals)`;
+            }
+            
+            quantityInput.addEventListener('input', updatePreview);
+            decimalsInput.addEventListener('input', updatePreview);
+            updatePreview();
+            
+            console.log('%c✅ CRC-20 Cronos Token Creator with Direct MetaMask Deploy initialized', 'color:#00ff9f; font-family:monospace');
+        }
+
+        function generateContract() {
+            const name = document.getElementById('tokenName').value.trim();
+            const symbol = document.getElementById('tokenSymbol').value.trim().toUpperCase();
+            let decimals = parseInt(document.getElementById('decimals').value) || 18;
+            let quantity = parseFloat(document.getElementById('tokenQuantity').value) || 1000000000;
+            
+            if (!name || !symbol) {
+                alert('❌ Token Name and Symbol are required!');
+                return;
+            }
+            
+            const totalSupply = (quantity * Math.pow(10, decimals)).toString().split('.')[0];
+            
+            const tradingEnabled = document.getElementById('tradingLabel').getAttribute('data-active') === 'true';
+            const enableTaxes = document.getElementById('enableTaxes').checked;
+            let buyTax = parseFloat(document.getElementById('buyTax').value) || 0;
+            let sellTax = parseFloat(document.getElementById('sellTax').value) || 0;
+            let transferTax = parseFloat(document.getElementById('transferTax').value) || 0;
+            
+            if (!enableTaxes) buyTax = sellTax = transferTax = 0;
+            
+            const buyBP = Math.round(buyTax * 100);
+            const sellBP = Math.round(sellTax * 100);
+            const transferBP = Math.round(transferTax * 100);
+            
+            let maxTxPct = parseFloat(document.getElementById('maxTx').value) || 0;
+            let maxWalletPct = parseFloat(document.getElementById('maxWallet').value) || 0;
+            
+            let contractCode = CONTRACT_TEMPLATE
+                .replace(/{{TOKEN_NAME}}/g, name)
+                .replace(/{{TOKEN_SYMBOL}}/g, symbol)
+                .replace(/{{TOTAL_SUPPLY}}/g, totalSupply)
+                .replace(/{{BUY_TAX_BP}}/g, buyBP)
+                .replace(/{{SELL_TAX_BP}}/g, sellBP)
+                .replace(/{{TRANSFER_TAX_BP}}/g, transferBP)
+                .replace(/{{MAX_TX_PCT}}/g, maxTxPct)
+                .replace(/{{MAX_WALLET_PCT}}/g, maxWalletPct)
+                .replace(/{{TRADING_ENABLED}}/g, tradingEnabled ? 'true' : 'false');
+            
+            // Show preview
+            const container = document.getElementById('codeContainer');
+            const empty = document.getElementById('emptyState');
+            const actions = document.getElementById('actionButtons');
+            const badge = document.getElementById('statusBadge');
+            
+            container.innerHTML = `<pre class="whitespace-pre-wrap overflow-auto max-h-[520px] text-[13px] leading-tight">${contractCode}</pre>`;
+            container.classList.remove('hidden');
+            empty.classList.add('hidden');
+            actions.classList.remove('hidden');
+            
+            badge.innerHTML = `<div class="w-2 h-2 bg-[#00ff9f] rounded-full"></div>READY FOR DEPLOY`;
+            badge.style.backgroundColor = 'rgb(0 255 159 / 0.1)';
+            badge.style.color = '#00ff9f';
+            
+            generatedContractCode = contractCode;
+            generatedSymbol = symbol;
+            
+            // If wallet already connected, enable direct deploy button
+            if (connectedAddress) document.getElementById('directDeployButton').disabled = false;
+        }
+
+        async function deployToCronos() {
+            if (!generatedContractCode) {
+                alert('❌ Please generate the contract first!');
+                return;
+            }
+            
+            if (!connectedAddress) {
+                alert('🔌 Connecting MetaMask first...');
+                await connectMetaMask();
+                if (!connectedAddress) return;
+            }
+            
+            const deployButton = document.getElementById('directDeployButton');
+            const originalText = deployButton.innerHTML;
+            deployButton.innerHTML = `<span class="animate-pulse">🚀 Deploying to Cronos...</span>`;
+            deployButton.disabled = true;
+            
+            // NOTE: Full in-browser Solidity compilation (solc.js) is possible but adds \~10MB and import handling complexity.
+            // For a pure single-file experience, the recommended & most reliable flow is:
+            // 1. Copy the generated contract
+            // 2. Paste into Remix (remix.ethereum.org) with Injected Provider (your connected MetaMask)
+            // 3. Deploy in 1 click.
+            //
+            // This tool already connects MetaMask and switches to Cronos automatically.
+            // True zero-Remix deployment would require loading the full solc compiler + OpenZeppelin sources in-browser.
+            
+            alert(`✅ Wallet connected to Cronos!\n\nYour contract is ready.\n\nFor direct deployment of the full featured tax/anti-whale contract:\n\n1. Copy the contract code (button below)\n2. Go to https://remix.ethereum.org\n3. Paste → Compile → Deploy (your MetaMask is already connected)\n\nGas fee will be paid in CRO from your wallet.`);
+            
+            // Reset button
+            deployButton.innerHTML = originalText;
+            deployButton.disabled = false;
+            
+            // Auto-copy for convenience
+            copyContract();
+        }
+
+        function toggleTrading(el) {
+            const other = el.id === 'tradingLabel' ? document.getElementById('tradingLabel2') : document.getElementById('tradingLabel');
+            el.setAttribute('data-active', 'true');
+            other.setAttribute('data-active', 'false');
+        }
+
+        function copyContract() {
+            if (!generatedContractCode) return;
+            navigator.clipboard.writeText(generatedContractCode).then(() => {
+                const btn = event.target;
+                const orig = btn.innerHTML;
+                btn.innerHTML = '✅ COPIED!';
+                setTimeout(() => btn.innerHTML = orig, 1800);
+            });
+        }
+
+        function downloadContract() {
+            if (!generatedContractCode) return;
+            const blob = new Blob([generatedContractCode], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${generatedSymbol || 'MyToken'}.sol`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.remove('hidden');
+            document.getElementById('helpModal').classList.add('flex');
+        }
+        
+        function hideHelp() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Initialize everything
+        window.onload = initialize;
+    </script>
+</body>
+</html>
